@@ -13,26 +13,48 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Generate .npmrc for GitHub Packages
         run: |
           cp .npmrc "$RUNNER_TEMP/npmrc"
           echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" >> "$RUNNER_TEMP/npmrc"
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.CONTRACTS_NPM_TOKEN || secrets.GITHUB_TOKEN }}
-      - uses: docker/login-action@v3
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/metadata-action@v5
+      - uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
         id: meta
         with:
-          images: ghcr.io/${{ github.repository }}
-      - uses: docker/build-push-action@v6
+          images: ghcr.io/avocado-bank/notification-consumer
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=sha-
+            type=semver,pattern={{version}}
+      - name: Build and publish
+        id: image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
+          platforms: linux/amd64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           secret-files: npmrc=${{ runner.temp }}/npmrc
+
+      - name: Verify pull, architecture, startup and SIGTERM
+        env:
+          IMAGE: ghcr.io/avocado-bank/notification-consumer@${{ steps.image.outputs.digest }}
+        run: |
+          docker pull "$IMAGE"
+          test "$(docker inspect -f '{{.Os}}/{{.Architecture}}' "$IMAGE")" = linux/amd64
+          docker run --network none -d --name probe -e AWS_REGION=us-east-1 -e AWS_ACCESS_KEY_ID=test -e AWS_SECRET_ACCESS_KEY=test -e SQS_QUEUE_URL=http://127.0.0.1:9/123/test -e DYNAMODB_ENDPOINT=http://127.0.0.1:9 "$IMAGE"
+          sleep 5
+          test "$(docker inspect -f '{{.State.Running}}' probe)" = true
+          docker stop --time 30 probe
+          code="$(docker inspect -f '{{.State.ExitCode}}' probe)"
+          test "$code" = 0 || test "$code" = 143

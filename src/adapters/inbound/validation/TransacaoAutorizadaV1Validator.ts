@@ -10,11 +10,11 @@ import { InvalidEventError, UnsupportedEventError } from '../../../domain/errors
 const nodeRequire = createRequire(import.meta.url);
 
 /**
- * Subpath export do package oficial `@whoo-internet-co/finance-platform-contracts`
+ * Subpath export do package oficial `@avocado-bank/finance-platform-contracts`
  * (ADR-008 — source of truth). `require.resolve` respeita o mapa de `exports`.
  */
 const SCHEMA_EXPORT =
-  '@whoo-internet-co/finance-platform-contracts/events/transacao-autorizada/v1/schema';
+  '@avocado-bank/finance-platform-contracts/events/transacao-autorizada/v1/schema';
 
 /** Plugin CJS do ajv-formats, carregado com a assinatura callable original. */
 const addFormats = nodeRequire('ajv-formats') as FormatsPlugin;
