@@ -7,7 +7,7 @@ import { InvalidEventError, UnsupportedEventError } from '../../src/domain/error
 
 /**
  * Consumer contract testing (ADR-008): o consumidor DEVE ser compatível com o
- * contrato oficial distribuído por `@whoo-internet-co/finance-platform-contracts`.
+ * contrato oficial distribuído por `@avocado-bank/finance-platform-contracts`.
  *
  * - O exemplo VÁLIDO oficial é carregado diretamente do package (subpath export
  *   `./events/transacao-autorizada/v1/example`) e deve passar.
@@ -20,7 +20,7 @@ import { InvalidEventError, UnsupportedEventError } from '../../src/domain/error
 const nodeRequire = createRequire(import.meta.url);
 
 const EXAMPLE_EXPORT =
-  '@whoo-internet-co/finance-platform-contracts/events/transacao-autorizada/v1/example';
+  '@avocado-bank/finance-platform-contracts/events/transacao-autorizada/v1/example';
 
 function officialExample(): unknown {
   return JSON.parse(readFileSync(nodeRequire.resolve(EXAMPLE_EXPORT), 'utf8')) as unknown;
